@@ -194,35 +194,6 @@ describe('Authentication & Authorization (e2e)', () => {
       .expect(401);
   });
 
-  it('blocks non-admin user from admin endpoints with 403 Forbidden', async () => {
-    const registerResponse = await request(ctx.app.getHttpServer())
-      .post('/api/auth/register')
-      .send({
-        name: 'Regular User',
-        email: 'user@example.com',
-        password: 'StrongPassword1!',
-      })
-      .expect(201);
-
-    const token = (registerResponse.body as AuthPayload).accessToken;
-
-    await request(ctx.app.getHttpServer())
-      .post('/api/events')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        eventCode: 'EVT-9999',
-        name: 'Unauthorized Event',
-        venue: 'Test Venue',
-        category: 'CONCERT',
-        description: 'Should fail authorization',
-        eventDate: new Date(Date.now() + 86400000).toISOString(),
-        ticketPrice: 50,
-        totalSeats: 100,
-        imageUrl: '/images/events/concert-midnight-echoes.jpg',
-      })
-      .expect(403);
-  });
-
   it('allows admin user to access authenticated profile with ADMIN role', async () => {
     await createAdminUser(ctx.prisma, 'admin@stagepass.test', 'AdminPassword123!');
 

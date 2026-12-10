@@ -3,6 +3,7 @@ import request from 'supertest';
 import {
   createAdminUser,
   createTestApp,
+  httpServer,
   resetDatabase,
   TestContext,
 } from './helpers/test-app.helper';
@@ -60,7 +61,7 @@ describe('Event Management & Search (e2e)', () => {
       'AdminPassword123!',
     );
 
-    const adminLogin = await request(ctx.app.getHttpServer())
+    const adminLogin = await request(httpServer(ctx))
       .post('/api/auth/login')
       .send({
         email: 'admin@stagepass.test',
@@ -69,7 +70,7 @@ describe('Event Management & Search (e2e)', () => {
       .expect(200);
     adminToken = (adminLogin.body as AuthPayload).accessToken;
 
-    const userRegister = await request(ctx.app.getHttpServer())
+    const userRegister = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Standard User',
@@ -97,13 +98,13 @@ describe('Event Management & Search (e2e)', () => {
       imageUrl: '/images/events/concert-midnight-echoes.jpg',
     };
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${userToken}`)
       .send(payload)
       .expect(403);
 
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send(payload)
@@ -128,13 +129,13 @@ describe('Event Management & Search (e2e)', () => {
       imageUrl: '/images/events/conference-cloudscale.jpg',
     };
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send(payload)
       .expect(201);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ ...payload, eventCode: 'evt-dup1', name: 'Duplicate Code' })
@@ -142,7 +143,7 @@ describe('Event Management & Search (e2e)', () => {
   });
 
   it('PUT /api/events/:id updates an event and rejects duplicate code or unknown ID', async () => {
-    const first = await request(ctx.app.getHttpServer())
+    const first = await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -158,7 +159,7 @@ describe('Event Management & Search (e2e)', () => {
       })
       .expect(201);
 
-    const second = await request(ctx.app.getHttpServer())
+    const second = await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -177,7 +178,7 @@ describe('Event Management & Search (e2e)', () => {
     const firstId = (first.body as EventPayload).id;
     const secondId = (second.body as EventPayload).id;
 
-    const updated = await request(ctx.app.getHttpServer())
+    const updated = await request(httpServer(ctx))
       .put(`/api/events/${firstId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -189,13 +190,13 @@ describe('Event Management & Search (e2e)', () => {
     expect((updated.body as EventPayload).name).toBe('Event Alpha Updated');
     expect((updated.body as EventPayload).ticketPrice).toBe(135);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .put(`/api/events/${secondId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ eventCode: 'EVT-A1' })
       .expect(409);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .put('/api/events/00000000-0000-0000-0000-000000000000')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ name: 'Missing' })
@@ -203,7 +204,7 @@ describe('Event Management & Search (e2e)', () => {
   });
 
   it('DELETE /api/events/:id deletes unbooked event and returns 404 for unknown ID', async () => {
-    const created = await request(ctx.app.getHttpServer())
+    const created = await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -221,16 +222,16 @@ describe('Event Management & Search (e2e)', () => {
 
     const eventId = (created.body as EventPayload).id;
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .delete(`/api/events/${eventId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .get(`/api/events/${eventId}`)
       .expect(404);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .delete('/api/events/00000000-0000-0000-0000-000000000000')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(404);
@@ -252,7 +253,7 @@ describe('Event Management & Search (e2e)', () => {
       },
     });
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -268,7 +269,7 @@ describe('Event Management & Search (e2e)', () => {
       })
       .expect(201);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -284,7 +285,7 @@ describe('Event Management & Search (e2e)', () => {
       })
       .expect(201);
 
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .get('/api/events?page=1&limit=10')
       .expect(200);
 
@@ -339,24 +340,24 @@ describe('Event Management & Search (e2e)', () => {
       ],
     });
 
-    const byName = await request(ctx.app.getHttpServer())
+    const byName = await request(httpServer(ctx))
       .get('/api/events/search?name=midnight')
       .expect(200);
     expect((byName.body as EventListPayload).data).toHaveLength(1);
     expect((byName.body as EventListPayload).data[0].eventCode).toBe('EVT-S1');
 
-    const byVenue = await request(ctx.app.getHttpServer())
+    const byVenue = await request(httpServer(ctx))
       .get('/api/events/search?venue=moscone')
       .expect(200);
     expect((byVenue.body as EventListPayload).data).toHaveLength(1);
     expect((byVenue.body as EventListPayload).data[0].eventCode).toBe('EVT-S2');
 
-    const byCategory = await request(ctx.app.getHttpServer())
+    const byCategory = await request(httpServer(ctx))
       .get('/api/events/search?category=CONCERT')
       .expect(200);
     expect((byCategory.body as EventListPayload).data).toHaveLength(2);
 
-    const byDate = await request(ctx.app.getHttpServer())
+    const byDate = await request(httpServer(ctx))
       .get(
         `/api/events/search?dateFrom=${encodeURIComponent(daysFromNowIso(20))}&dateTo=${encodeURIComponent(daysFromNowIso(30))}`,
       )
@@ -364,13 +365,13 @@ describe('Event Management & Search (e2e)', () => {
     expect((byDate.body as EventListPayload).data).toHaveLength(1);
     expect((byDate.body as EventListPayload).data[0].eventCode).toBe('EVT-S2');
 
-    const byPrice = await request(ctx.app.getHttpServer())
+    const byPrice = await request(httpServer(ctx))
       .get('/api/events/search?minPrice=70&maxPrice=100')
       .expect(200);
     expect((byPrice.body as EventListPayload).data).toHaveLength(1);
     expect((byPrice.body as EventListPayload).data[0].eventCode).toBe('EVT-S1');
 
-    const combined = await request(ctx.app.getHttpServer())
+    const combined = await request(httpServer(ctx))
       .get('/api/events/search?category=CONCERT&venue=hollywood&maxPrice=75')
       .expect(200);
     expect((combined.body as EventListPayload).data).toHaveLength(1);
@@ -378,7 +379,7 @@ describe('Event Management & Search (e2e)', () => {
   });
 
   it('POST /api/events/:id/add-seats increases total and available seats for ADMIN only', async () => {
-    const created = await request(ctx.app.getHttpServer())
+    const created = await request(httpServer(ctx))
       .post('/api/events')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
@@ -396,25 +397,25 @@ describe('Event Management & Search (e2e)', () => {
 
     const eventId = (created.body as EventPayload).id;
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${eventId}/add-seats`)
       .set('Authorization', `Bearer ${userToken}`)
       .send({ seats: 25 })
       .expect(403);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${eventId}/add-seats`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ seats: -5 })
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${eventId}/add-seats`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ seats: 1.5 })
       .expect(400);
 
-    const updated = await request(ctx.app.getHttpServer())
+    const updated = await request(httpServer(ctx))
       .post(`/api/events/${eventId}/add-seats`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ seats: 50 })

@@ -3,6 +3,7 @@ import request from 'supertest';
 import {
   createAdminUser,
   createTestApp,
+  httpServer,
   resetDatabase,
   TestContext,
 } from './helpers/test-app.helper';
@@ -63,7 +64,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       'AdminPassword123!',
     );
 
-    const adminLogin = await request(ctx.app.getHttpServer())
+    const adminLogin = await request(httpServer(ctx))
       .post('/api/auth/login')
       .send({
         email: 'admin@stagepass.test',
@@ -72,7 +73,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       .expect(200);
     adminToken = (adminLogin.body as AuthPayload).accessToken;
 
-    const u1 = await request(ctx.app.getHttpServer())
+    const u1 = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'User One',
@@ -83,7 +84,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
     userOneToken = (u1.body as AuthPayload).accessToken;
     userOneId = (u1.body as AuthPayload).user.id;
 
-    const u2 = await request(ctx.app.getHttpServer())
+    const u2 = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'User Two',
@@ -114,7 +115,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    const single = await request(ctx.app.getHttpServer())
+    const single = await request(httpServer(ctx))
       .post(`/api/events/${event.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1 })
@@ -127,7 +128,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
     expect(singleBody.status).toBe(BookingStatus.CONFIRMED);
     expect(singleBody.bookingReference).toMatch(/^SP-/);
 
-    const multi = await request(ctx.app.getHttpServer())
+    const multi = await request(httpServer(ctx))
       .post(`/api/events/${event.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 3 })
@@ -189,54 +190,54 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .send({ tickets: 1 })
       .expect(401);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 0 })
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: -2 })
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1.5 })
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({})
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${upcoming.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 3 })
       .expect(409);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${soldOut.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1 })
       .expect(409);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/events/${past.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1 })
       .expect(400);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/events/00000000-0000-0000-0000-000000000000/book')
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1 })
@@ -264,7 +265,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    const booked = await request(ctx.app.getHttpServer())
+    const booked = await request(httpServer(ctx))
       .post(`/api/events/${event.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 2 })
@@ -272,18 +273,18 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
 
     const bookingId = (booked.body as BookingPayload).id;
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .put(`/api/events/${event.id}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ ticketPrice: 145 })
       .expect(200);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .delete(`/api/events/${event.id}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(409);
 
-    const myBookings = await request(ctx.app.getHttpServer())
+    const myBookings = await request(httpServer(ctx))
       .get('/api/bookings/me')
       .set('Authorization', `Bearer ${userOneToken}`)
       .expect(200);
@@ -311,14 +312,14 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    const first = await request(ctx.app.getHttpServer())
+    const first = await request(httpServer(ctx))
       .post(`/api/events/${event.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .set('Idempotency-Key', 'idem-req-123')
       .send({ tickets: 2 })
       .expect(201);
 
-    const duplicate = await request(ctx.app.getHttpServer())
+    const duplicate = await request(httpServer(ctx))
       .post(`/api/events/${event.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .set('Idempotency-Key', 'idem-req-123')
@@ -334,7 +335,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
     });
     expect(refreshed.availableSeats).toBe(48);
 
-    const userTwoBookings = await request(ctx.app.getHttpServer())
+    const userTwoBookings = await request(httpServer(ctx))
       .get('/api/bookings/me')
       .set('Authorization', `Bearer ${userTwoToken}`)
       .expect(200);
@@ -359,7 +360,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
 
     const tokens = [userOneToken, userTwoToken];
     const concurrentRequests = Array.from({ length: 10 }, (_, idx) =>
-      request(ctx.app.getHttpServer())
+      request(httpServer(ctx))
         .post(`/api/events/${event.id}/book`)
         .set('Authorization', `Bearer ${tokens[idx % 2]}`)
         .send({ tickets: 1 }),
@@ -382,6 +383,40 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       where: { eventId: event.id, status: BookingStatus.CONFIRMED },
     });
     expect(confirmedCount).toBe(3);
+
+    const partialEvent = await ctx.prisma.event.create({
+      data: {
+        eventCode: 'EVT-RACE2',
+        name: 'Two-Ticket Contention Match',
+        venue: 'City Arena',
+        category: EventCategory.SPORTS,
+        description: 'Partial seat contention test.',
+        eventDate: futureDate(28),
+        ticketPrice: '120.00',
+        totalSeats: 10,
+        availableSeats: 3,
+        imageUrl: '/images/events/sports-premier-finals.jpg',
+      },
+    });
+
+    const twoTicketContention = await Promise.all([
+      request(httpServer(ctx))
+        .post(`/api/events/${partialEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 2 }),
+      request(httpServer(ctx))
+        .post(`/api/events/${partialEvent.id}/book`)
+        .set('Authorization', `Bearer ${userTwoToken}`)
+        .send({ tickets: 2 }),
+    ]);
+
+    expect(twoTicketContention.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(twoTicketContention.filter((r) => r.status === 409)).toHaveLength(1);
+
+    const partialAfter = await ctx.prisma.event.findUniqueOrThrow({
+      where: { id: partialEvent.id },
+    });
+    expect(partialAfter.availableSeats).toBe(1);
   });
 
   it('enforces cancellation ownership, event start time, double-cancel prevention, and concurrent cancellation safety', async () => {
@@ -400,26 +435,26 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    const bookedRes = await request(ctx.app.getHttpServer())
+    const bookedRes = await request(httpServer(ctx))
       .post(`/api/events/${upcomingEvent.id}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 4 })
       .expect(201);
     const bookingId = (bookedRes.body as BookingPayload).id;
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/bookings/${bookingId}/cancel`)
       .set('Authorization', `Bearer ${userTwoToken}`)
       .expect(403);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/bookings/00000000-0000-0000-0000-000000000000/cancel')
       .set('Authorization', `Bearer ${userOneToken}`)
       .expect(404);
 
     const concurrentCancels = await Promise.all(
       Array.from({ length: 5 }, () =>
-        request(ctx.app.getHttpServer())
+        request(httpServer(ctx))
           .post(`/api/bookings/${bookingId}/cancel`)
           .set('Authorization', `Bearer ${userOneToken}`),
       ),
@@ -439,12 +474,12 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
     });
     expect(restoredEvent.availableSeats).toBe(50);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/bookings/${bookingId}/cancel`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .expect(409);
 
-    const history = await request(ctx.app.getHttpServer())
+    const history = await request(httpServer(ctx))
       .get('/api/bookings/me')
       .set('Authorization', `Bearer ${userOneToken}`)
       .expect(200);
@@ -479,7 +514,7 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       },
     });
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post(`/api/bookings/${pastBooking.id}/cancel`)
       .set('Authorization', `Bearer ${userOneToken}`)
       .expect(400);

@@ -4,6 +4,7 @@ import request from 'supertest';
 import {
   createAdminUser,
   createTestApp,
+  httpServer,
   resetDatabase,
   TestContext,
 } from './helpers/test-app.helper';
@@ -44,7 +45,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('GET /api/health returns service and database status', async () => {
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .get('/api/health')
       .expect(200);
 
@@ -55,7 +56,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/register creates a USER account and ignores client-supplied role', async () => {
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -74,7 +75,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/register rejects duplicate email with 409 Conflict', async () => {
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -83,7 +84,7 @@ describe('Authentication & Authorization (e2e)', () => {
       })
       .expect(201);
 
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Clone',
@@ -98,7 +99,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/register rejects invalid email with 400 Bad Request', async () => {
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -113,7 +114,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/register rejects weak password with 400 Bad Request', async () => {
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -128,7 +129,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/login authenticates valid credentials and returns JWT', async () => {
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -137,7 +138,7 @@ describe('Authentication & Authorization (e2e)', () => {
       })
       .expect(201);
 
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/login')
       .send({
         email: 'aarav@example.com',
@@ -152,7 +153,7 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('POST /api/auth/login rejects invalid credentials with 401 Unauthorized', async () => {
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .post('/api/auth/register')
       .send({
         name: 'Aarav Mehta',
@@ -161,7 +162,7 @@ describe('Authentication & Authorization (e2e)', () => {
       })
       .expect(201);
 
-    const response = await request(ctx.app.getHttpServer())
+    const response = await request(httpServer(ctx))
       .post('/api/auth/login')
       .send({
         email: 'aarav@example.com',
@@ -175,9 +176,9 @@ describe('Authentication & Authorization (e2e)', () => {
   });
 
   it('GET /api/auth/me rejects missing, invalid, and expired tokens with 401', async () => {
-    await request(ctx.app.getHttpServer()).get('/api/auth/me').expect(401);
+    await request(httpServer(ctx)).get('/api/auth/me').expect(401);
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .get('/api/auth/me')
       .set('Authorization', 'Bearer malformed.token.value')
       .expect(401);
@@ -188,7 +189,7 @@ describe('Authentication & Authorization (e2e)', () => {
       { expiresIn: '-10s' },
     );
 
-    await request(ctx.app.getHttpServer())
+    await request(httpServer(ctx))
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${expiredToken}`)
       .expect(401);
@@ -197,7 +198,7 @@ describe('Authentication & Authorization (e2e)', () => {
   it('allows admin user to access authenticated profile with ADMIN role', async () => {
     await createAdminUser(ctx.prisma, 'admin@stagepass.test', 'AdminPassword123!');
 
-    const loginResponse = await request(ctx.app.getHttpServer())
+    const loginResponse = await request(httpServer(ctx))
       .post('/api/auth/login')
       .send({
         email: 'admin@stagepass.test',
@@ -207,7 +208,7 @@ describe('Authentication & Authorization (e2e)', () => {
 
     const token = (loginResponse.body as AuthPayload).accessToken;
 
-    const meResponse = await request(ctx.app.getHttpServer())
+    const meResponse = await request(httpServer(ctx))
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);

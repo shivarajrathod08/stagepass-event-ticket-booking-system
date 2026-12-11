@@ -67,7 +67,7 @@ flowchart LR
 - `src/pages/`: Route-level pages (`HomePage`, `EventDetailsPage`, `LoginPage`, `RegisterPage`, `MyBookingsPage`, `AdminDashboardPage`, `CreateEventPage`, `EditEventPage`).
 - `src/components/`: Reusable UI modules (`layout/`, `common/` including `ErrorBoundary`, `events/`, `bookings/`, `forms/`).
 - `src/hooks/`: Custom hooks (`useAuth`, `useEvents`, `useBookings`) encapsulating TanStack Query caching, invalidation, and non-retrying idempotent mutations.
-- `src/services/api/`: Typed HTTP client with `AbortController` request timeouts (`25s` for cold-start resilience), `401` unauthorized session cleanup, and standardized API error parsing.
+- `src/services/api/`: Typed HTTP client with `AbortController` request timeouts (`55s` for free-tier cold-start resilience), `401` unauthorized session cleanup, and standardized API error parsing.
 - `src/schemas/` & `src/types/`: Zod validation schemas and TypeScript contracts.
 - `src/context/`: `AuthContext` and `auth-context` managing JWT lifecycle and `/api/auth/me` session verification.
 
@@ -319,7 +319,7 @@ npm run build
 ```
 
 ### Observed Verification Results
-- **Backend Unit Tests (`npm test`)**: 1 suite passed, 3 tests passed (`RolesGuard`).
+- **Backend Unit Tests (`npm test`)**: 2 suites passed, 5 tests passed (`RolesGuard` and `configureApp` proxy/throttling/CORS).
 - **Backend E2E & Concurrency Tests (`npm run test:e2e`)**: 3 suites passed, 22 tests passed against PostgreSQL `event_booking_test` (authentication, authorization, CRUD, multi-filter search, monetary precision, historical price preservation, idempotency, 10-way & 2-way concurrent booking contention, and 5-way concurrent cancellation safety).
 - **Frontend Tests (`npm test`)**: 4 test files passed, 13 tests passed using Vitest and React Testing Library.
 - **Builds & Linting**: Both `backend` (`nest build`) and `frontend` (`tsc -b && vite build`) pass with 0 TypeScript errors and 0 ESLint errors.
@@ -329,16 +329,25 @@ npm run build
 ## Deployment
 
 Deployment configurations are included and ready for managed hosting:
-- **Backend (Render)**: [backend/render.yaml](backend/render.yaml) configures `buildCommand: npm install && npx prisma generate && npm run build`, `startCommand: npx prisma migrate deploy && npm run start:prod`, and `healthCheckPath: /api/health`.
-- **Frontend (Vercel)**: [frontend/vercel.json](frontend/vercel.json) configures SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel project environment variables to the live Render API URL (`https://<your-render-service>.onrender.com/api`) and set `FRONTEND_URL` on Render to your deployed Vercel origin (`https://<your-vercel-app>.vercel.app`).
-- **Database (Managed PostgreSQL)**: Provision a managed PostgreSQL instance (Render PostgreSQL, Neon, or Supabase) and configure `DATABASE_URL` on Render so `npx prisma migrate deploy` applies schema migrations at startup.
+- **Backend (Render)**: [render.yaml](render.yaml) (for root Render Blueprint auto-discovery with `rootDir: backend`) and [backend/render.yaml](backend/render.yaml) configure `buildCommand: npm ci --include=dev && ./node_modules/.bin/prisma generate && npm run build`, `startCommand: ./node_modules/.bin/prisma migrate deploy && npm run start:prod`, Node.js `>=22.0.0`, and `healthCheckPath: /api/health`.
+- **Frontend (Vercel)**: [frontend/vercel.json](frontend/vercel.json) configures SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel project environment variables to the live Render API URL (`https://<your-render-service>.onrender.com/api`) and set `FRONTEND_URL` on Render to your deployed Vercel origin (`https://<your-vercel-app>.vercel.app`; trailing slashes are normalized and comma-separated origins are supported).
+- **Database (Managed PostgreSQL)**: Provision a managed PostgreSQL instance (Render PostgreSQL, Neon, or Supabase) and configure `DATABASE_URL` on Render so `./node_modules/.bin/prisma migrate deploy` applies schema migrations at startup.
 
 ### Required Environment Variables
 - **Backend** (validated at startup by [backend/src/config/env.validation.ts](backend/src/config/env.validation.ts)): `DATABASE_URL`, `JWT_SECRET` (minimum 16 characters; auto-generated in Render blueprint), `JWT_EXPIRES_IN` (default `1d`), `PORT` (default `3000`), `FRONTEND_URL`, and `NODE_ENV` (`production` in deployed environments).
 - **Development Seed Only** (ignored when `NODE_ENV=production`): `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD`, `DEV_ADMIN_NAME`.
 - **Frontend**: `VITE_API_BASE_URL`.
 
-Note: Remote live deployment has not been executed because external Render/Vercel/managed PostgreSQL hosting credentials were not supplied; production builds and local startup (`node dist/main` + `vite preview`) were verified locally.
+### Production Admin Account Provisioning
+In production (`NODE_ENV=production`), [backend/prisma/seed.ts](backend/prisma/seed.ts) intentionally skips creating demo users or default passwords, and public registration (`POST /api/auth/register`) always assigns `Role.USER`. To provision the first production administrator safely after deployment:
+1. Open the Render Web Service **Shell** (or run against the production `DATABASE_URL` from a trusted operator terminal).
+2. Execute [backend/prisma/create-admin.js](backend/prisma/create-admin.js) using explicit environment variables (no hardcoded passwords; requires a strong password of 8–128 characters with uppercase, lowercase, digit, and special character):
+   ```bash
+   ADMIN_NAME="StagePass Admin" ADMIN_EMAIL="admin@yourdomain.com" ADMIN_PASSWORD="YourStrongUniquePassword1!" npm run admin:create
+   ```
+3. Clear shell history / temporary variables after provisioning.
+
+Note: Remote live deployment has not been executed because external Render/Vercel/managed PostgreSQL hosting credentials were not supplied; production builds, fresh PostgreSQL migrations, and local startup (`node dist/main` + `vite preview`) were verified locally.
 
 ---
 

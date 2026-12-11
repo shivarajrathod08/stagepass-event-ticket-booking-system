@@ -1,7 +1,7 @@
 import { ApiClientError, type ApiErrorBody } from '../../types/api.types';
 
 const TOKEN_STORAGE_KEY = 'stagepass_access_token';
-const DEFAULT_TIMEOUT_MS = 25000;
+const DEFAULT_TIMEOUT_MS = 55000;
 
 let unauthorizedHandler: (() => void) | null = null;
 

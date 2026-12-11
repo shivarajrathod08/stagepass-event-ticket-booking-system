@@ -16,6 +16,7 @@ StagePass is a full-stack Event Discovery and Ticket Booking platform built for 
 - [API Endpoints](#api-endpoints)
 - [Local Setup Instructions](#local-setup-instructions)
 - [Demo / Test Credentials](#demo--test-credentials)
+- [Reviewer Access – Admin Portal](#reviewer-access--admin-portal)
 - [Screenshots](#screenshots)
 - [Testing](#testing)
 - [Deployment](#deployment)
@@ -278,6 +279,19 @@ The following **demonstration accounts** are intended strictly for **local and n
 4. You can also create a fresh `USER` account anytime via **Create Account** (`/register`).
 
 Never use these demonstration credentials in production deployments.
+
+---
+
+## Reviewer Access – Admin Portal
+
+Reviewers evaluating the live deployment can access the **Admin Portal** through the StagePass frontend:
+
+1. Open the live application at [StagePass Live Demo](https://stagepass-frontend-beta.vercel.app/).
+2. Click **Sign In** in the navigation bar (or navigate to `/login`).
+3. Log in using the `ADMIN` reviewer credentials shared privately with your evaluation submission.
+4. Once authenticated, open **Admin Portal** from the navigation bar (or navigate to `/admin`) to access event management functionality, including creating events, editing event details and seat capacity, adding seats, and deleting events without existing bookings.
+
+*(Standard `USER` accounts can also be created via **Create Account** at `/register` to evaluate public event discovery, ticket checkout, and cancellation flows.)*
 
 ---
 

@@ -65,11 +65,11 @@ flowchart LR
 ### Frontend Architecture
 - `src/app/`: Application root, TanStack Query client configuration, providers, and React Router routes.
 - `src/pages/`: Route-level pages (`HomePage`, `EventDetailsPage`, `LoginPage`, `RegisterPage`, `MyBookingsPage`, `AdminDashboardPage`, `CreateEventPage`, `EditEventPage`).
-- `src/components/`: Reusable UI modules (`layout/`, `common/`, `events/`, `bookings/`, `forms/`).
-- `src/hooks/`: TanStack Query hooks encapsulating caching, invalidation, and non-retrying idempotent mutations.
-- `src/services/api/`: Typed HTTP client with `AbortController` request timeouts (`25s` for cold-start resilience) and standardized API error parsing.
+- `src/components/`: Reusable UI modules (`layout/`, `common/` including `ErrorBoundary`, `events/`, `bookings/`, `forms/`).
+- `src/hooks/`: Custom hooks (`useAuth`, `useEvents`, `useBookings`) encapsulating TanStack Query caching, invalidation, and non-retrying idempotent mutations.
+- `src/services/api/`: Typed HTTP client with `AbortController` request timeouts (`25s` for cold-start resilience), `401` unauthorized session cleanup, and standardized API error parsing.
 - `src/schemas/` & `src/types/`: Zod validation schemas and TypeScript contracts.
-- `src/context/`: `AuthContext` managing JWT lifecycle and `/api/auth/me` session verification.
+- `src/context/`: `AuthContext` and `auth-context` managing JWT lifecycle and `/api/auth/me` session verification.
 
 ### Backend Architecture
 - **Controllers**: Handle HTTP routing, DTO binding, guards, and status codes (`AuthController`, `EventsController`, `EventBookingController`, `BookingsController`, `HealthController`).
@@ -208,8 +208,8 @@ All endpoints are prefixed with `/api`. Error responses follow:
 
 ### 1. Clone and Create Databases
 ```bash
-git clone <repository-url>
-cd AssSubmission
+git clone https://github.com/shivarajrathod08/stagepass-event-ticket-booking-system.git
+cd stagepass-event-ticket-booking-system
 ```
 
 Create development and test PostgreSQL databases:
@@ -225,7 +225,7 @@ cp backend/.env.example backend/.env
 cp backend/.env.example backend/.env.test
 cp frontend/.env.example frontend/.env
 ```
-Update `backend/.env.test` so `DATABASE_URL` points to `event_booking_test` and `NODE_ENV=test`.
+Update `backend/.env` with your local PostgreSQL connection string, a `JWT_SECRET` of at least 16 characters, and `DEV_ADMIN_PASSWORD` (defaults to `ChangeMeAdmin123!` in `backend/.env.example`). Update `backend/.env.test` so `DATABASE_URL` points to `event_booking_test` and `NODE_ENV=test`.
 
 ### 3. Install Dependencies, Migrate, and Seed
 ```bash
@@ -236,7 +236,7 @@ npx prisma generate
 npm run prisma:seed
 ```
 
-Apply migrations to the test database as well:
+Apply migrations to the test database as well (substituting your local PostgreSQL credentials if different):
 ```bash
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/event_booking_test?schema=public" npx prisma migrate deploy
 ```
@@ -262,14 +262,20 @@ The frontend runs at `http://localhost:5173` and connects to the API at `http://
 
 ## Demo / Test Credentials
 
-The following accounts are created **only in non-production environments** (`NODE_ENV !== 'production'`) via [backend/prisma/seed.ts](backend/prisma/seed.ts) using development configuration values from `backend/.env`:
+The following **demonstration accounts** are intended strictly for **local and non-production evaluation** (`NODE_ENV !== 'production'`). They are automatically created by [backend/prisma/seed.ts](backend/prisma/seed.ts) using development configuration values from `backend/.env`:
 
 | Role | Email | Password | Notes |
 | --- | --- | --- | --- |
-| `ADMIN` | `admin@stagepass.local` | Configured via `DEV_ADMIN_PASSWORD` in `backend/.env` (`ChangeMeAdmin123!` in `.env.example`) | Development-only admin account for testing Event Inventory Management |
-| `USER` | `aarav.mehta@stagepass.local` | `StagePassUser!2026` | Development-only standard customer account (or register a new account via `/register`) |
+| `ADMIN` | `admin@stagepass.local` | `ChangeMeAdmin123!` (from `backend/.env.example` `DEV_ADMIN_PASSWORD`) | Demonstration administrator account for managing events and seat capacity; uses the `DEV_ADMIN_PASSWORD` value set in `backend/.env` (`ChangeMeAdmin123!` by default) |
+| `USER` | `aarav.mehta@stagepass.local` | `StagePassUser!2026` | Demonstration standard customer account for discovering events, booking tickets, and managing bookings |
 
-Never use these development credentials in production deployments.
+### Evaluator Login Instructions
+1. Start the backend (`npm run start:dev` in `backend/`) and frontend (`npm run dev` in `frontend/`), then open `http://localhost:5173`.
+2. Click **Sign In** in the top navigation bar (or visit `/login`).
+3. Sign in with the **`USER`** account (`aarav.mehta@stagepass.local` / `StagePassUser!2026`) to test event checkout and **My Bookings** cancellations, or sign in with the **`ADMIN`** account (`admin@stagepass.local` / `ChangeMeAdmin123!`, or your custom `DEV_ADMIN_PASSWORD` in `backend/.env`) to open the **Admin Portal** (`/admin`).
+4. You can also create a fresh `USER` account anytime via **Create Account** (`/register`).
+
+Never use these demonstration credentials in production deployments.
 
 ---
 
@@ -324,10 +330,15 @@ npm run build
 
 Deployment configurations are included and ready for managed hosting:
 - **Backend (Render)**: [backend/render.yaml](backend/render.yaml) configures `buildCommand: npm install && npx prisma generate && npm run build`, `startCommand: npx prisma migrate deploy && npm run start:prod`, and `healthCheckPath: /api/health`.
-- **Frontend (Vercel)**: [frontend/vercel.json](frontend/vercel.json) configures SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel project environment variables to the live Render API URL (for example, `https://stagepass-api.onrender.com/api`) and set `FRONTEND_URL` on Render to the deployed Vercel origin.
-- **Database (Managed PostgreSQL)**: Provision a managed PostgreSQL instance (Render PostgreSQL, Neon, or Supabase) and set `DATABASE_URL` on Render before starting the service so `npx prisma migrate deploy` initializes the schema cleanly.
+- **Frontend (Vercel)**: [frontend/vercel.json](frontend/vercel.json) configures SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel project environment variables to the live Render API URL (`https://<your-render-service>.onrender.com/api`) and set `FRONTEND_URL` on Render to your deployed Vercel origin (`https://<your-vercel-app>.vercel.app`).
+- **Database (Managed PostgreSQL)**: Provision a managed PostgreSQL instance (Render PostgreSQL, Neon, or Supabase) and configure `DATABASE_URL` on Render so `npx prisma migrate deploy` applies schema migrations at startup.
 
-Note: Remote live deployment was not executed in this workspace because external Render/Vercel/database hosting credentials were not supplied; production builds and startup (`node dist/main` + `vite preview`) were verified locally.
+### Required Environment Variables
+- **Backend** (validated at startup by [backend/src/config/env.validation.ts](backend/src/config/env.validation.ts)): `DATABASE_URL`, `JWT_SECRET` (minimum 16 characters; auto-generated in Render blueprint), `JWT_EXPIRES_IN` (default `1d`), `PORT` (default `3000`), `FRONTEND_URL`, and `NODE_ENV` (`production` in deployed environments).
+- **Development Seed Only** (ignored when `NODE_ENV=production`): `DEV_ADMIN_EMAIL`, `DEV_ADMIN_PASSWORD`, `DEV_ADMIN_NAME`.
+- **Frontend**: `VITE_API_BASE_URL`.
+
+Note: Remote live deployment has not been executed because external Render/Vercel/managed PostgreSQL hosting credentials were not supplied; production builds and local startup (`node dist/main` + `vite preview`) were verified locally.
 
 ---
 

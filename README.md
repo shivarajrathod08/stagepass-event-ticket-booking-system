@@ -294,7 +294,9 @@ Never use these development credentials in production deployments.
 
 ## Testing
 
-Detailed results are recorded in [docs/test-report.md](docs/test-report.md).
+Detailed verification results and the independent Principal Engineer audit report are recorded in:
+- [docs/test-report.md](docs/test-report.md)
+- [docs/FINAL_ENGINEERING_AUDIT.md](docs/FINAL_ENGINEERING_AUDIT.md)
 
 ### Run Commands
 ```bash
@@ -313,7 +315,7 @@ npm run build
 ### Observed Verification Results
 - **Backend Unit Tests (`npm test`)**: 1 suite passed, 3 tests passed (`RolesGuard`).
 - **Backend E2E & Concurrency Tests (`npm run test:e2e`)**: 3 suites passed, 22 tests passed against PostgreSQL `event_booking_test` (authentication, authorization, CRUD, multi-filter search, monetary precision, historical price preservation, idempotency, 10-way & 2-way concurrent booking contention, and 5-way concurrent cancellation safety).
-- **Frontend Tests (`npm test`)**: 4 test files passed, 12 tests passed using Vitest and React Testing Library.
+- **Frontend Tests (`npm test`)**: 4 test files passed, 13 tests passed using Vitest and React Testing Library.
 - **Builds & Linting**: Both `backend` (`nest build`) and `frontend` (`tsc -b && vite build`) pass with 0 TypeScript errors and 0 ESLint errors.
 
 ---

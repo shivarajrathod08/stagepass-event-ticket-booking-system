@@ -39,7 +39,7 @@ Both critical issues—along with all confirmed HIGH and MEDIUM findings (`AUD-0
 
 ### Frontend (`frontend/src/`)
 - **Modular Structure**: Clean separation across `app/`, `pages/`, `components/{layout,common,events,bookings,forms}/`, `hooks/`, `services/api/`, `schemas/`, `types/`, `context/`, and `utils/`.
-- **State & Resilience**: TanStack Query manages server state cleanly with disabled mutation retries (`retry: false`) on booking/cancellation and `AbortController` `25s` request timeouts in `client.ts`.
+- **State & Resilience**: TanStack Query manages server state cleanly with disabled mutation retries (`retry: false`) on booking/cancellation and `AbortController` `55s` request timeouts in `client.ts` (raised from `25s` in `215b0ba` for free-tier cold starts).
 - **Findings Identified**: Missing React `ErrorBoundary` (`AUD-06`), stale auth state if a `401` occurs mid-session (`AUD-06`), missing seat refresh on booking timeout (`AUD-06`), missing `<img>` `onError` fallback (`AUD-06`), and a Fast Refresh lint warning from exporting `useAuth` inside `AuthContext.tsx` (`AUD-07`). All were fixed.
 
 ---
@@ -99,15 +99,15 @@ All 12 required endpoints plus `/api/health` and `/api/events/admin/all` are imp
 ## 8. Frontend Review
 
 - **Visual & Functional Fidelity**: Matches the Google Stitch design tokens and layouts across Event Discovery, Event Details & Checkout, Authentication, My Bookings, Admin Portal, and mobile (`390x844`) layouts.
-- **Resilience**: `25s` timeout handling, retry banners, loading skeletons, empty states, disabled states for sold-out/past/unauthenticated booking, duplicate submission locks, `Idempotency-Key` checkout, React `ErrorBoundary`, `401` session cleanup, image fallbacks, and bottom-right toast positioning.
+- **Resilience**: `55s` timeout handling, retry banners, loading skeletons, empty states, disabled states for sold-out/past/unauthenticated booking, duplicate submission locks, `Idempotency-Key` checkout, React `ErrorBoundary`, `401` session cleanup, image fallbacks, and bottom-right toast positioning.
 
 ---
 
 ## 9. Testing Review
 
-- **Backend Unit (`npm test`)**: `1` suite, `3` tests passed (`RolesGuard`). Unit coverage alone is minimal (`3.2%`) because domain logic is verified end-to-end against real PostgreSQL.
+- **Backend Unit (`npm test`)**: `2` suites, `5` tests passed (`RolesGuard`: `3` tests; `configureApp` proxy `trust proxy`, `ThrottlerGuard` IP isolation, and trailing-slash CORS normalization: `2` tests). Unit coverage of service/repository classes remains concentrated in `test:e2e`.
 - **Backend E2E (`npm run test:e2e`)**: `3` suites, `22` tests passed against real PostgreSQL `event_booking_test`, covering auth, RBAC, event CRUD, multi-filter search, monetary precision, price history preservation, idempotency (including mismatch rejection), concurrent seat contention (10-way, partial, exact-last-2, and concurrent admin edit + booking), and 5-way concurrent cancellation.
-- **Frontend (`npm test`)**: `4` files, `13` tests passed using Vitest + React Testing Library + `user-event` (`fetch` stubbed at HTTP boundary).
+- **Frontend (`npm test`)**: `4` files, `15` tests passed using Vitest + React Testing Library + `user-event` (`fetch` stubbed at HTTP boundary), including event-date validity, upper numeric bounds, and negative search-price validation.
 - **Live Browser Verification**: Full end-to-end flows and `390x844` mobile layout verified against running `node dist/main` + `vite preview` + PostgreSQL `event_booking_dev`.
 
 ---
@@ -124,17 +124,17 @@ All 12 required endpoints plus `/api/health` and `/api/events/admin/all` are imp
 
 ## 11. Documentation Review
 
-- `README.md` covers architecture (Mermaid diagrams), tech stack & trade-offs, database design, API endpoints, reproducible local setup, dev-only seed credentials, real screenshots, test results, deployment instructions (`backend/render.yaml`, `frontend/vercel.json`), `My AI Usage`, and future improvements.
-- `docs/test-report.md` aligns with verified test execution results.
+- `README.md` covers architecture (Mermaid diagrams), tech stack & trade-offs, database design, API endpoints, reproducible local setup, visible demo credentials and login instructions, real screenshots, test results, deployment instructions (`render.yaml`, `backend/render.yaml`, `frontend/vercel.json`, `npm run admin:create`), `My AI Usage` (Antigravity, GitHub Copilot, Google Stitch MCP, Image Generation Subagent), and future improvements.
+- `docs/test-report.md` aligns with verified test execution results (`42` total automated tests).
 - `docs/screenshots/` contains 5 genuine application screenshots.
-- `prompts/antigravity-session-transcript.jsonl` preserves the complete unedited AI session transcript.
+- `prompts/antigravity-session-transcript.jsonl` preserves the unedited compact Antigravity JSONL export through commit `82fc263` (`640` lines, with `74` `truncated_fields` entries whose full payloads live in runtime subagent/`transcript_full.jsonl` logs, and local-dev credential strings safely redacted); later GitHub publishing and post-audit turns are not included because the session remains active and subagent logs are stored externally.
 
 ---
 
 ## 12. Git Review
 
 - Fresh repository on `main` initialized `2026-12-10`, with descriptive TDD-ordered commits (`chore:`, `test:`, `feat:`, `fix:`, `docs:`).
-- Every commit includes `Co-authored-by: Antigravity <AI@users.noreply.github.com>` after two blank lines.
+- Following explicit repository-owner history cleanup, commits on `main` (`0af8ff3..215b0ba`) are authored and committed solely by `Rathlavath Shivaraj <shivarajrathod12345@gmail.com>` with `0` `Co-authored-by` trailers (pre-rewrite commit `bc76166` is preserved locally on `backup/before-removing-ai-coauthor`).
 - No `.env`, `node_modules`, `dist`, or `coverage` directories are tracked in Git.
 
 ---

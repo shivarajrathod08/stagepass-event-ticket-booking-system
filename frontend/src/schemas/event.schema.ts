@@ -19,14 +19,22 @@ export const eventFormSchema = z.object({
   category: z.enum(['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE'], {
     errorMap: () => ({ message: 'Select a valid event category.' }),
   }),
-  eventDate: z.string().min(1, 'Event date and time are required.'),
+  eventDate: z
+    .string()
+    .trim()
+    .min(1, 'Event date and time are required.')
+    .refine((value) => Number.isFinite(Date.parse(value)), {
+      message: 'Enter a valid event date and time.',
+    }),
   ticketPrice: z.coerce
     .number({ invalid_type_error: 'Ticket price must be a number.' })
-    .min(0, 'Ticket price cannot be negative.'),
+    .min(0, 'Ticket price cannot be negative.')
+    .max(99999999.99, 'Ticket price must not exceed 99,999,999.99.'),
   totalSeats: z.coerce
     .number({ invalid_type_error: 'Total seats must be a number.' })
     .int('Total seats must be a whole number.')
-    .min(1, 'Total seats must be at least 1.'),
+    .min(1, 'Total seats must be at least 1.')
+    .max(1000000, 'Total seats must not exceed 1,000,000.'),
   imageUrl: z
     .string()
     .trim()
@@ -47,7 +55,8 @@ export const addSeatsSchema = z.object({
   seats: z.coerce
     .number({ invalid_type_error: 'Enter a valid whole number of seats.' })
     .int('Seats must be a whole number.')
-    .min(1, 'Must add at least 1 seat.'),
+    .min(1, 'Must add at least 1 seat.')
+    .max(1000000, 'Cannot add more than 1,000,000 seats at once.'),
 });
 
 export type AddSeatsFormValues = z.infer<typeof addSeatsSchema>;

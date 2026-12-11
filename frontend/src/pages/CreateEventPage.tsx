@@ -13,11 +13,17 @@ export function CreateEventPage() {
 
   const handleSubmit = async (values: EventFormValues) => {
     setServerError(null);
+    const parsedDate = new Date(values.eventDate);
+    if (Number.isNaN(parsedDate.getTime())) {
+      setServerError('Enter a valid event date and time.');
+      return;
+    }
+
     try {
       const created = await createMutation.mutateAsync({
         ...values,
         eventCode: values.eventCode.trim().toUpperCase(),
-        eventDate: new Date(values.eventDate).toISOString(),
+        eventDate: parsedDate.toISOString(),
       });
       toast.success(`Created ${created.name} (${created.eventCode})`);
       navigate('/admin');

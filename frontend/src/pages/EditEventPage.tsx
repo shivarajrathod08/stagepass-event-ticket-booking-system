@@ -26,11 +26,17 @@ export function EditEventPage() {
 
   const handleSubmit = async (values: EventFormValues) => {
     setServerError(null);
+    const parsedDate = new Date(values.eventDate);
+    if (Number.isNaN(parsedDate.getTime())) {
+      setServerError('Enter a valid event date and time.');
+      return;
+    }
+
     try {
       const updated = await updateMutation.mutateAsync({
         ...values,
         eventCode: values.eventCode.trim().toUpperCase(),
-        eventDate: new Date(values.eventDate).toISOString(),
+        eventDate: parsedDate.toISOString(),
       });
       toast.success(`Updated ${updated.name}`);
       navigate('/admin');

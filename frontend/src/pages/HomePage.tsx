@@ -37,21 +37,35 @@ export function HomePage() {
     q: debouncedQuery,
   };
 
+  const minPriceValue =
+    filters.minPrice !== '' ? Number(filters.minPrice) : null;
+  const maxPriceValue =
+    filters.maxPrice !== '' ? Number(filters.maxPrice) : null;
+
+  const hasNegativePrice =
+    (minPriceValue !== null &&
+      (Number.isNaN(minPriceValue) || minPriceValue < 0)) ||
+    (maxPriceValue !== null &&
+      (Number.isNaN(maxPriceValue) || maxPriceValue < 0));
+
   const hasInvalidPriceRange =
-    filters.minPrice !== '' &&
-    filters.maxPrice !== '' &&
-    Number(filters.minPrice) > Number(filters.maxPrice);
+    !hasNegativePrice &&
+    minPriceValue !== null &&
+    maxPriceValue !== null &&
+    minPriceValue > maxPriceValue;
 
   const hasInvalidDateRange =
     Boolean(filters.dateFrom) &&
     Boolean(filters.dateTo) &&
     String(filters.dateFrom) > String(filters.dateTo);
 
-  const filterValidationError = hasInvalidDateRange
-    ? 'Start date cannot be after end date.'
-    : hasInvalidPriceRange
-      ? 'Minimum price cannot exceed maximum price.'
-      : null;
+  const filterValidationError = hasNegativePrice
+    ? 'Price filters cannot be negative.'
+    : hasInvalidDateRange
+      ? 'Start date cannot be after end date.'
+      : hasInvalidPriceRange
+        ? 'Minimum price cannot exceed maximum price.'
+        : null;
 
   const { data, isLoading, isFetching, isError, error, refetch } =
     useEventsList(queryParams, !filterValidationError);

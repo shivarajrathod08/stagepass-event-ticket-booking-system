@@ -4,9 +4,9 @@
 
 | Suite | Runner | Scope | Result | Observed Count |
 | --- | --- | --- | --- | --- |
-| Backend Unit Tests | Jest `29.7.0` | `RolesGuard` RBAC enforcement (`src/common/guards/roles.guard.spec.ts`) | Passed | 1 suite, 3 tests |
+| Backend Unit Tests | Jest `29.7.0` | `RolesGuard` RBAC (`roles.guard.spec.ts`) & Express `trust proxy` / rate limiting / CORS (`app.setup.spec.ts`) | Passed | 2 suites, 5 tests |
 | Backend E2E & Concurrency Tests | Jest `29.7.0` + Supertest `7.3.2` | Real PostgreSQL `event_booking_test` DB across auth, events, search, booking, concurrency, idempotency, and cancellation | Passed | 3 suites, 22 tests |
-| Frontend Interaction Tests | Vitest `3.2.7` + React Testing Library `16.3.3` | Registration/login validation, discovery loading/empty/error/filter/range-validation, booking validation/confirmation/failures, My Bookings cancellation, admin route protection & forms | Passed | 4 files, 13 tests |
+| Frontend Interaction Tests | Vitest `3.2.7` + React Testing Library `16.3.3` | Registration/login validation, discovery loading/empty/error/filter/negative-price/range-validation, booking validation/confirmation/failures, My Bookings cancellation, admin route protection & form bounds | Passed | 4 files, 15 tests |
 | Live Browser Integration Walkthrough | Chromium webview (`http://localhost:5173` + `http://localhost:3000`) | End-to-end journeys against PostgreSQL `event_booking_dev` + mobile (`390x844`) responsive check | Passed | Verified pre- and post-audit |
 | Backend Production Build & Lint | Nest CLI `11.0.24` + ESLint `9.39.5` | Strict TypeScript compilation (`dist/main.js`, non-incremental) and linting | Passed | 0 errors, 0 warnings |
 | Frontend Production Build & Lint | `tsc -b` + Vite `6.4.6` + ESLint `9.39.5` | Strict TypeScript check, production bundle, and linting | Passed | 0 errors, 0 warnings |
@@ -16,10 +16,14 @@
 ## 1. Backend Unit Tests (`npm test`)
 
 - **Command**: `npm test` (in `backend/`)
-- **Outcome**: `1 passed`, `3 passed` (`src/common/guards/roles.guard.spec.ts`, `4.742 s`)
-  - Allows access when no `@Roles()` metadata is required.
-  - Allows access when user has `ADMIN` role.
-  - Throws `ForbiddenException` when `USER` accesses an `ADMIN`-only route.
+- **Outcome**: `2 passed`, `5 passed`
+  - `src/common/guards/roles.guard.spec.ts` (3 tests):
+    - Allows access when no `@Roles()` metadata is required.
+    - Allows access when user has `ADMIN` role.
+    - Throws `ForbiddenException` when `USER` accesses an `ADMIN`-only route.
+  - `src/app.setup.spec.ts` (2 tests):
+    - Configures Express `trust proxy = 1` so `ThrottlerGuard` isolates rate limits per `X-Forwarded-For` client IP behind a reverse proxy.
+    - Normalizes trailing slashes and filters empty entries in `FRONTEND_URL` CORS origins while blocking untrusted origins.
 - **Unit Coverage Note**: Earlier `jest --coverage` unit coverage reported `3.2%` statements across `src/` because persistence, transaction locking, and business rules are tested end-to-end against real PostgreSQL in `test:e2e`.
 
 ## 2. Backend Integration & Concurrency Tests (`npm run test:e2e`)
@@ -64,11 +68,11 @@
 ## 3. Frontend Interaction Tests (`npm test`)
 
 - **Command**: `npm test` (in `frontend/`, Vitest + React Testing Library + `user-event` with `fetch` mocked at the HTTP boundary)
-- **Outcome**: `4 passed`, `13 passed` (`7.06 s`)
+- **Outcome**: `4 passed`, `15 passed`
   - `src/test/auth.test.tsx` (2 tests): registration validation + password match + submit; login validation + 401 server error display.
-  - `src/test/events.test.tsx` (5 tests): initial loading skeleton; empty state + reset filters; API 503 error banner + retry recovery; category pill & search query requests; inline inverted price range validation alert.
+  - `src/test/events.test.tsx` (6 tests): initial loading skeleton; empty state + reset filters; API 503 error banner + retry recovery; category pill & search query requests; inline inverted price range validation alert; inline negative search price validation without calling `/api/events/search`.
   - `src/test/bookings.test.tsx` (4 tests): quantity validation + booking confirmation banner; booking 409 error alert; sold-out & past event disabled buttons; My Bookings loading skeleton, empty state, cancellation modal confirmation, and double-cancel error handling.
-  - `src/test/admin.test.tsx` (2 tests): non-admin route protection alert; Create Event form validation & submission + Add Seats modal submission.
+  - `src/test/admin.test.tsx` (3 tests): non-admin route protection alert; Create Event form validation & submission + Add Seats modal submission; invalid `eventDate` string rejection plus `ticketPrice > 99999999.99`, `totalSeats > 1000000`, and `addSeats > 1000000` upper-bound validation.
 
 ## 4. Live Browser End-to-End Verification
 

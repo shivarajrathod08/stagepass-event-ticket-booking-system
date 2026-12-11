@@ -159,4 +159,29 @@ describe('Event Discovery, Search & Filtering UI', () => {
       await screen.findByText('Minimum price cannot exceed maximum price.'),
     ).toBeInTheDocument();
   });
+
+  it('rejects negative search prices inline without calling the search API', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      mockJsonResponse({
+        data: [sampleUpcomingEvent],
+        meta: { total: 1, page: 1, limit: 9, totalPages: 1 },
+      }),
+    );
+
+    renderAppAt('/');
+    await screen.findByText('Midnight Echoes World Tour');
+
+    const minInput = screen.getByLabelText('Min Price ($)');
+    await user.type(minInput, '-10');
+
+    expect(
+      await screen.findByText('Price filters cannot be negative.'),
+    ).toBeInTheDocument();
+
+    const searchCalls = fetchSpy.mock.calls.filter((call) =>
+      String(call[0]).includes('/events/search'),
+    );
+    expect(searchCalls).toHaveLength(0);
+  });
 });

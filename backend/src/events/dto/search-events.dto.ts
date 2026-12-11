@@ -73,11 +73,13 @@ export class SearchEventsQueryDto extends ListEventsQueryDto {
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(99999999.99)
   minPrice?: number;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
+  @Max(99999999.99)
   maxPrice?: number;
 }

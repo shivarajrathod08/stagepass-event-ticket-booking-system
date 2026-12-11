@@ -12,7 +12,12 @@ import {
 } from '../hooks/useEventMutations';
 import { useAdminEventsList } from '../hooks/useEvents';
 import type { EventItem } from '../types/event.types';
-import { formatCurrency, formatEventDate, isPastDate } from '../utils/format';
+import {
+  formatCurrency,
+  formatEventDate,
+  handleEventImageError,
+  isPastDate,
+} from '../utils/format';
 
 export function AdminDashboardPage() {
   const [page, setPage] = useState(1);
@@ -170,6 +175,7 @@ export function AdminDashboardPage() {
                           <img
                             src={event.imageUrl}
                             alt={event.name}
+                            onError={(e) => handleEventImageError(e, event.category)}
                             className="w-12 h-12 rounded-lg object-cover border border-outline-variant shrink-0"
                           />
                           <div>

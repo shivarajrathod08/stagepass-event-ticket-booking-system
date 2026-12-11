@@ -238,6 +238,12 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       .expect(400);
 
     await request(httpServer(ctx))
+      .post(`/api/events/${upcoming.id}/book`)
+      .set('Authorization', `Bearer ${userOneToken}`)
+      .send({ tickets: 3000000000 })
+      .expect(400);
+
+    await request(httpServer(ctx))
       .post('/api/events/00000000-0000-0000-0000-000000000000/book')
       .set('Authorization', `Bearer ${userOneToken}`)
       .send({ tickets: 1 })
@@ -330,6 +336,13 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       (first.body as BookingPayload).id,
     );
 
+    await request(httpServer(ctx))
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', `Bearer ${userOneToken}`)
+      .set('Idempotency-Key', 'idem-req-123')
+      .send({ tickets: 4 })
+      .expect(409);
+
     const refreshed = await ctx.prisma.event.findUniqueOrThrow({
       where: { id: event.id },
     });
@@ -417,6 +430,77 @@ describe('Ticket Booking, Concurrency & Cancellation (e2e)', () => {
       where: { id: partialEvent.id },
     });
     expect(partialAfter.availableSeats).toBe(1);
+
+    const exactLastTwoEvent = await ctx.prisma.event.create({
+      data: {
+        eventCode: 'EVT-RACE3',
+        name: 'Exact Two-Seat Contention',
+        venue: 'Grand Arena',
+        category: EventCategory.CONCERT,
+        description: 'Exact 2 remaining seats race.',
+        eventDate: futureDate(30),
+        ticketPrice: '90.00',
+        totalSeats: 10,
+        availableSeats: 2,
+        imageUrl: '/images/events/concert-midnight-echoes.jpg',
+      },
+    });
+
+    const exactRace = await Promise.all([
+      request(httpServer(ctx))
+        .post(`/api/events/${exactLastTwoEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 2 }),
+      request(httpServer(ctx))
+        .post(`/api/events/${exactLastTwoEvent.id}/book`)
+        .set('Authorization', `Bearer ${userTwoToken}`)
+        .send({ tickets: 2 }),
+    ]);
+
+    expect(exactRace.filter((r) => r.status === 201)).toHaveLength(1);
+    expect(exactRace.filter((r) => r.status === 409)).toHaveLength(1);
+
+    const exactAfter = await ctx.prisma.event.findUniqueOrThrow({
+      where: { id: exactLastTwoEvent.id },
+    });
+    expect(exactAfter.availableSeats).toBe(0);
+
+    const adminUpdateRaceEvent = await ctx.prisma.event.create({
+      data: {
+        eventCode: 'EVT-UPD-RACE',
+        name: 'Concurrent Edit & Book Event',
+        venue: 'Civic Hall',
+        category: EventCategory.CONFERENCE,
+        description: 'Verifies admin update does not clobber seat deduction.',
+        eventDate: futureDate(35),
+        ticketPrice: '100.00',
+        totalSeats: 10,
+        availableSeats: 10,
+        imageUrl: '/images/events/conference-cloudscale.jpg',
+      },
+    });
+
+    const [editRes, bookRes] = await Promise.all([
+      request(httpServer(ctx))
+        .put(`/api/events/${adminUpdateRaceEvent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'Concurrent Edit & Book Event Updated' }),
+      request(httpServer(ctx))
+        .post(`/api/events/${adminUpdateRaceEvent.id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 3 }),
+    ]);
+
+    expect(editRes.status).toBe(200);
+    expect(bookRes.status).toBe(201);
+
+    const afterConcurrentEdit = await ctx.prisma.event.findUniqueOrThrow({
+      where: { id: adminUpdateRaceEvent.id },
+    });
+    expect(afterConcurrentEdit.name).toBe(
+      'Concurrent Edit & Book Event Updated',
+    );
+    expect(afterConcurrentEdit.availableSeats).toBe(7);
   });
 
   it('enforces cancellation ownership, event start time, double-cancel prevention, and concurrent cancellation safety', async () => {

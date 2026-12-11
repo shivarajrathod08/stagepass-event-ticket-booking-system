@@ -37,8 +37,24 @@ export function HomePage() {
     q: debouncedQuery,
   };
 
+  const hasInvalidPriceRange =
+    filters.minPrice !== '' &&
+    filters.maxPrice !== '' &&
+    Number(filters.minPrice) > Number(filters.maxPrice);
+
+  const hasInvalidDateRange =
+    Boolean(filters.dateFrom) &&
+    Boolean(filters.dateTo) &&
+    String(filters.dateFrom) > String(filters.dateTo);
+
+  const filterValidationError = hasInvalidDateRange
+    ? 'Start date cannot be after end date.'
+    : hasInvalidPriceRange
+      ? 'Minimum price cannot exceed maximum price.'
+      : null;
+
   const { data, isLoading, isFetching, isError, error, refetch } =
-    useEventsList(queryParams);
+    useEventsList(queryParams, !filterValidationError);
 
   const handleFilterChange = (next: Partial<EventSearchParams>) => {
     setFilters((prev) => ({ ...prev, ...next }));
@@ -76,6 +92,15 @@ export function HomePage() {
           onChange={handleFilterChange}
           onClear={handleClearFilters}
         />
+
+        {filterValidationError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-lg bg-error-container/70 border border-error/30 px-4 py-2.5 text-sm font-medium text-on-error-container"
+          >
+            {filterValidationError}
+          </div>
+        )}
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">

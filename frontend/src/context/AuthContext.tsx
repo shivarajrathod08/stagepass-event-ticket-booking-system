@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -11,6 +9,7 @@ import { authApi } from '../services/api/auth.api';
 import {
   clearStoredToken,
   getStoredToken,
+  registerUnauthorizedHandler,
   setStoredToken,
 } from '../services/api/client';
 import type {
@@ -18,24 +17,24 @@ import type {
   LoginPayload,
   RegisterPayload,
 } from '../types/auth.types';
-
-interface AuthContextValue {
-  user: AuthUser | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  isAdmin: boolean;
-  login: (payload: LoginPayload) => Promise<AuthUser>;
-  register: (payload: RegisterPayload) => Promise<AuthUser>;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthContextValue } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(() =>
     Boolean(getStoredToken()),
   );
+
+  const logout = useCallback(() => {
+    clearStoredToken();
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    return registerUnauthorizedHandler(() => {
+      setUser(null);
+    });
+  }, []);
 
   useEffect(() => {
     const token = getStoredToken();
@@ -86,11 +85,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const logout = useCallback(() => {
-    clearStoredToken();
-    setUser(null);
-  }, []);
-
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -105,12 +99,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used inside an AuthProvider.');
-  }
-  return context;
 }

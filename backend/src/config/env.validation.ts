@@ -39,7 +39,7 @@ export class EnvironmentVariables {
 
   @IsString()
   @IsNotEmpty()
-  FRONTEND_URL: string = 'http://localhost:5173';
+  FRONTEND_URL!: string;
 
   @IsEnum(NodeEnvironment)
   @IsOptional()

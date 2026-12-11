@@ -36,6 +36,12 @@ export function useBookTicketsMutation(eventId: string) {
           await queryClient.invalidateQueries({
             queryKey: bookingQueryKeys.mine,
           });
+          await queryClient.invalidateQueries({
+            queryKey: eventQueryKeys.detail(eventId),
+          });
+          await queryClient.invalidateQueries({
+            queryKey: eventQueryKeys.all,
+          });
         }
         throw error;
       }
@@ -62,6 +68,9 @@ export function useCancelBookingMutation() {
         if (error instanceof ApiClientError && error.isTimeout) {
           await queryClient.invalidateQueries({
             queryKey: bookingQueryKeys.mine,
+          });
+          await queryClient.invalidateQueries({
+            queryKey: eventQueryKeys.all,
           });
         }
         throw error;

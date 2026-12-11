@@ -8,6 +8,7 @@ import {
   IsNumber,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -63,10 +64,12 @@ export class CreateEventDto {
     { message: 'Ticket price must be a valid amount with up to 2 decimals.' },
   )
   @Min(0, { message: 'Ticket price cannot be negative.' })
+  @Max(99999999.99, { message: 'Ticket price exceeds maximum supported value.' })
   ticketPrice!: number;
 
   @IsInt({ message: 'Total seats must be a whole number.' })
   @Min(1, { message: 'Total seats must be at least 1.' })
+  @Max(1000000, { message: 'Total seats exceeds maximum supported capacity.' })
   totalSeats!: number;
 
   @IsString()

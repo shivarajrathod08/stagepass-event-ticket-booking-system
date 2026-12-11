@@ -376,6 +376,18 @@ describe('Event Management & Search (e2e)', () => {
       .expect(200);
     expect((combined.body as EventListPayload).data).toHaveLength(1);
     expect((combined.body as EventListPayload).data[0].eventCode).toBe('EVT-S3');
+
+    await request(httpServer(ctx))
+      .get('/api/events/search?minPrice=200&maxPrice=50')
+      .expect(400);
+
+    await request(httpServer(ctx))
+      .get('/api/events/search?dateFrom=2027-06-10&dateTo=2027-06-01')
+      .expect(400);
+
+    await request(httpServer(ctx))
+      .get('/api/events/not-a-valid-uuid')
+      .expect(400);
   });
 
   it('POST /api/events/:id/add-seats increases total and available seats for ADMIN only', async () => {

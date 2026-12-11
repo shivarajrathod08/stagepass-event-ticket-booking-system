@@ -45,6 +45,12 @@ export class BookingsRepository {
   }): Promise<BookingWithEvent> {
     const { userId, eventId, tickets, idempotencyKey } = params;
 
+    if (idempotencyKey && idempotencyKey.length > 128) {
+      throw new BadRequestException(
+        'Idempotency-Key must not exceed 128 characters.',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const lockedEvents = await tx.$queryRaw<LockedEventRow[]>`
         SELECT id, event_date, ticket_price, available_seats
@@ -72,6 +78,11 @@ export class BookingsRepository {
           if (existing.eventId !== eventId) {
             throw new ConflictException(
               'Idempotency key has already been used for another event.',
+            );
+          }
+          if (existing.tickets !== tickets) {
+            throw new ConflictException(
+              'Idempotency key has already been used with a different ticket quantity.',
             );
           }
           return existing;

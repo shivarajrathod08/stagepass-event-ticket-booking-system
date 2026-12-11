@@ -10,11 +10,12 @@ export const eventQueryKeys = {
   detail: (id: string) => ['events', 'detail', id] as const,
 };
 
-export function useEventsList(params: EventSearchParams) {
+export function useEventsList(params: EventSearchParams, enabled = true) {
   return useQuery({
     queryKey: eventQueryKeys.list(params),
     queryFn: () => eventsApi.listEvents(params),
     placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

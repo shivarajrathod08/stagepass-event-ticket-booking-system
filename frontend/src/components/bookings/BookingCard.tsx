@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatEventDate,
   formatShortDate,
+  handleEventImageError,
   isPastDate,
 } from '../../utils/format';
 
@@ -49,6 +50,7 @@ export function BookingCard({ booking, onRequestCancel }: BookingCardProps) {
         <img
           src={booking.event.imageUrl}
           alt={booking.event.name}
+          onError={(e) => handleEventImageError(e, booking.event.category)}
           className={`w-full h-full object-cover ${
             booking.status === 'CANCELLED' ? 'grayscale-[30%]' : ''
           }`}

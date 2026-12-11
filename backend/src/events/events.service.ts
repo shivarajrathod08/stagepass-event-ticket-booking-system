@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { CreateEventDto } from './dto/create-event.dto';
 import {
   EventResponse,
@@ -52,6 +51,30 @@ export class EventsService {
   async searchUpcoming(
     query: SearchEventsQueryDto,
   ): Promise<PaginatedEventsResponse> {
+    if (
+      query.minPrice !== undefined &&
+      query.maxPrice !== undefined &&
+      query.minPrice > query.maxPrice
+    ) {
+      throw new BadRequestException(
+        'Minimum price cannot exceed maximum price.',
+      );
+    }
+
+    if (query.dateFrom && query.dateTo) {
+      const fromDate =
+        query.dateFrom.length === 10
+          ? new Date(`${query.dateFrom}T00:00:00.000Z`)
+          : new Date(query.dateFrom);
+      const toDate =
+        query.dateTo.length === 10
+          ? new Date(`${query.dateTo}T23:59:59.999Z`)
+          : new Date(query.dateTo);
+      if (fromDate > toDate) {
+        throw new BadRequestException('Start date cannot be after end date.');
+      }
+    }
+
     const result = await this.eventsRepository.searchUpcoming(query);
     return {
       data: result.items.map(mapEventToResponse),
@@ -85,69 +108,12 @@ export class EventsService {
   }
 
   async update(id: string, dto: UpdateEventDto): Promise<EventResponse> {
-    const existing = await this.eventsRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundException('Event not found.');
-    }
-
-    if (dto.eventCode && dto.eventCode !== existing.eventCode) {
-      const duplicate = await this.eventsRepository.findByEventCode(
-        dto.eventCode,
-      );
-      if (duplicate && duplicate.id !== id) {
-        throw new ConflictException(
-          `An event with code ${dto.eventCode} already exists.`,
-        );
-      }
-    }
-
-    let nextTotalSeats = existing.totalSeats;
-    let nextAvailableSeats = existing.availableSeats;
-
-    if (dto.totalSeats !== undefined) {
-      const bookedSeats = existing.totalSeats - existing.availableSeats;
-      if (dto.totalSeats < bookedSeats) {
-        throw new BadRequestException(
-          `Total seats cannot be reduced below ${bookedSeats} already booked seats.`,
-        );
-      }
-      nextTotalSeats = dto.totalSeats;
-      nextAvailableSeats = dto.totalSeats - bookedSeats;
-    }
-
-    const updated = await this.eventsRepository.update(id, {
-      eventCode: dto.eventCode,
-      name: dto.name,
-      venue: dto.venue,
-      category: dto.category,
-      description: dto.description,
-      eventDate: dto.eventDate ? new Date(dto.eventDate) : undefined,
-      ticketPrice:
-        dto.ticketPrice !== undefined
-          ? new Prisma.Decimal(dto.ticketPrice.toFixed(2))
-          : undefined,
-      totalSeats: nextTotalSeats,
-      availableSeats: nextAvailableSeats,
-      imageUrl: dto.imageUrl,
-    });
-
+    const updated = await this.eventsRepository.updateTransactional(id, dto);
     return mapEventToResponse(updated);
   }
 
   async delete(id: string): Promise<{ deleted: boolean; id: string }> {
-    const existing = await this.eventsRepository.findById(id);
-    if (!existing) {
-      throw new NotFoundException('Event not found.');
-    }
-
-    const bookingCount = await this.eventsRepository.countBookingsForEvent(id);
-    if (bookingCount > 0) {
-      throw new ConflictException(
-        'Cannot delete an event with existing booking history.',
-      );
-    }
-
-    await this.eventsRepository.delete(id);
+    await this.eventsRepository.deleteTransactional(id);
     return { deleted: true, id };
   }
 

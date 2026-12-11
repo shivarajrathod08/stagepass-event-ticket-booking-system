@@ -5,6 +5,7 @@ import {
   formatCurrency,
   formatEventDate,
   getCategoryLabel,
+  handleEventImageError,
   isPastDate,
 } from '../../utils/format';
 
@@ -42,6 +43,7 @@ export function EventCard({ event }: { event: EventItem }) {
         <img
           src={event.imageUrl}
           alt={event.name}
+          onError={(e) => handleEventImageError(e, event.category)}
           className="w-full h-full object-cover"
           loading="lazy"
         />

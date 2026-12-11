@@ -12,7 +12,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BookingConfirmationBanner } from '../components/bookings/BookingConfirmationBanner';
 import { ErrorBanner } from '../components/common/ErrorBanner';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { useBookTicketsMutation } from '../hooks/useBookings';
 import { useEventDetails } from '../hooks/useEvents';
 import { createBookingSchema } from '../schemas/booking.schema';
@@ -22,6 +22,7 @@ import {
   calculateTotalAmount,
   formatCurrency,
   formatEventDate,
+  handleEventImageError,
   isPastDate,
 } from '../utils/format';
 
@@ -219,6 +220,7 @@ export function EventDetailsPage() {
             <img
               src={event.imageUrl}
               alt={event.name}
+              onError={(e) => handleEventImageError(e, event.category)}
               className="w-full h-full object-cover"
             />
           </div>

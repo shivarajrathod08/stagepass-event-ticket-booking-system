@@ -1,7 +1,7 @@
 import { LogOut, Menu, Ticket, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getInitials } from '../../utils/format';
 
 export function TopNavBar() {

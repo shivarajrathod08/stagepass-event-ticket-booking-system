@@ -1,3 +1,4 @@
+import type { SyntheticEvent } from 'react';
 import type { EventCategory } from '../types/event.types';
 
 export function formatCurrency(amount: number): string {
@@ -64,4 +65,26 @@ export function getInitials(name: string): string {
 export function calculateTotalAmount(unitPrice: number, tickets: number): number {
   const cents = Math.round(unitPrice * 100);
   return (cents * tickets) / 100;
+}
+
+export function getFallbackImageForCategory(category: EventCategory): string {
+  const fallbacks: Record<EventCategory, string> = {
+    CONCERT: '/images/events/concert-midnight-echoes.jpg',
+    CONFERENCE: '/images/events/conference-cloudscale.jpg',
+    SPORTS: '/images/events/sports-premier-finals.jpg',
+    THEATRE: '/images/events/theatre-glass-menagerie.jpg',
+  };
+  return fallbacks[category];
+}
+
+export function handleEventImageError(
+  event: SyntheticEvent<HTMLImageElement>,
+  category: EventCategory,
+): void {
+  const target = event.currentTarget;
+  if (target.dataset.fallbackApplied === 'true') {
+    return;
+  }
+  target.dataset.fallbackApplied = 'true';
+  target.src = getFallbackImageForCategory(category);
 }

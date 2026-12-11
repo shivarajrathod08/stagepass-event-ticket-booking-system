@@ -1,12 +1,25 @@
-import { Injectable } from '@nestjs/common';
-import { Event, EventCategory, Prisma } from '@prisma/client';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Event, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { ListEventsQueryDto, SearchEventsQueryDto } from './dto/search-events.dto';
+import { UpdateEventDto } from './dto/update-event.dto';
 
 export interface EventSearchResult {
   items: Event[];
   total: number;
+}
+
+interface LockedEventUpdateRow {
+  id: string;
+  event_code: string;
+  total_seats: number;
+  available_seats: number;
 }
 
 @Injectable()
@@ -21,10 +34,6 @@ export class EventsRepository {
     return this.prisma.event.findUnique({
       where: { eventCode: eventCode.trim().toUpperCase() },
     });
-  }
-
-  async countBookingsForEvent(eventId: string): Promise<number> {
-    return this.prisma.booking.count({ where: { eventId } });
   }
 
   async create(dto: CreateEventDto): Promise<Event> {
@@ -44,29 +53,88 @@ export class EventsRepository {
     });
   }
 
-  async update(
-    id: string,
-    data: {
-      eventCode?: string;
-      name?: string;
-      venue?: string;
-      category?: EventCategory;
-      description?: string;
-      eventDate?: Date;
-      ticketPrice?: Prisma.Decimal;
-      totalSeats?: number;
-      availableSeats?: number;
-      imageUrl?: string;
-    },
-  ): Promise<Event> {
-    return this.prisma.event.update({
-      where: { id },
-      data,
+  async updateTransactional(id: string, dto: UpdateEventDto): Promise<Event> {
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<LockedEventUpdateRow[]>`
+        SELECT id, event_code, total_seats, available_seats
+        FROM events
+        WHERE id = ${id}
+        FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Event not found.');
+      }
+
+      const current = locked[0];
+
+      if (dto.eventCode && dto.eventCode !== current.event_code) {
+        const duplicate = await tx.event.findUnique({
+          where: { eventCode: dto.eventCode },
+        });
+        if (duplicate && duplicate.id !== id) {
+          throw new ConflictException(
+            `An event with code ${dto.eventCode} already exists.`,
+          );
+        }
+      }
+
+      const data: Prisma.EventUpdateInput = {
+        eventCode: dto.eventCode,
+        name: dto.name,
+        venue: dto.venue,
+        category: dto.category,
+        description: dto.description,
+        eventDate: dto.eventDate ? new Date(dto.eventDate) : undefined,
+        ticketPrice:
+          dto.ticketPrice !== undefined
+            ? new Prisma.Decimal(dto.ticketPrice.toFixed(2))
+            : undefined,
+        imageUrl: dto.imageUrl,
+      };
+
+      if (dto.totalSeats !== undefined) {
+        const bookedSeats = current.total_seats - current.available_seats;
+        if (dto.totalSeats < bookedSeats) {
+          throw new BadRequestException(
+            `Total seats cannot be reduced below ${bookedSeats} already booked seats.`,
+          );
+        }
+        data.totalSeats = dto.totalSeats;
+        data.availableSeats = dto.totalSeats - bookedSeats;
+      }
+
+      return tx.event.update({
+        where: { id },
+        data,
+      });
     });
   }
 
-  async delete(id: string): Promise<void> {
-    await this.prisma.event.delete({ where: { id } });
+  async deleteTransactional(id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM events
+        WHERE id = ${id}
+        FOR UPDATE
+      `;
+
+      if (locked.length === 0) {
+        throw new NotFoundException('Event not found.');
+      }
+
+      const bookingCount = await tx.booking.count({
+        where: { eventId: id },
+      });
+      if (bookingCount > 0) {
+        throw new ConflictException(
+          'Cannot delete an event with existing booking history.',
+        );
+      }
+
+      await tx.event.delete({ where: { id } });
+    });
   }
 
   async addSeats(id: string, seats: number): Promise<Event> {

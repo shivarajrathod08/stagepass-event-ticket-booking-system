@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -66,11 +67,13 @@ export class UpdateEventDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(99999999.99)
   ticketPrice?: number;
 
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(1000000)
   totalSeats?: number;
 
   @IsOptional()

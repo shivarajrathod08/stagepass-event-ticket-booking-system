@@ -139,4 +139,24 @@ describe('Event Discovery, Search & Filtering UI', () => {
       ).toBe(true);
     });
   });
+
+  it('displays inline validation alert when minimum price exceeds maximum price', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      mockJsonResponse({
+        data: [sampleUpcomingEvent],
+        meta: { total: 1, page: 1, limit: 9, totalPages: 1 },
+      }),
+    );
+
+    renderAppAt('/');
+    await screen.findByText('Midnight Echoes World Tour');
+
+    await user.type(screen.getByLabelText('Min Price ($)'), '200');
+    await user.type(screen.getByLabelText('Max Price ($)'), '50');
+
+    expect(
+      await screen.findByText('Minimum price cannot exceed maximum price.'),
+    ).toBeInTheDocument();
+  });
 });

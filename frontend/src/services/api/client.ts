@@ -3,6 +3,17 @@ import { ApiClientError, type ApiErrorBody } from '../../types/api.types';
 const TOKEN_STORAGE_KEY = 'stagepass_access_token';
 const DEFAULT_TIMEOUT_MS = 25000;
 
+let unauthorizedHandler: (() => void) | null = null;
+
+export function registerUnauthorizedHandler(handler: () => void): () => void {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
   if (!configured) {
@@ -73,6 +84,10 @@ export async function apiRequest<T>(
     const parsed = isJson ? ((await response.json()) as unknown) : null;
 
     if (!response.ok) {
+      if (response.status === 401 && requiresAuth) {
+        clearStoredToken();
+        unauthorizedHandler?.();
+      }
       const errorBody = parsed as Partial<ApiErrorBody> | null;
       throw new ApiClientError({
         message:

@@ -2,6 +2,8 @@
 
 StagePass is a full-stack Event Discovery and Ticket Booking platform built for the Incubyte TDD Kata assessment. It combines a concurrency-safe NestJS + Prisma + PostgreSQL API with a responsive React + TypeScript + Tailwind CSS frontend designed in Google Stitch.
 
+**Live Demo:** [https://stagepass-frontend-beta.vercel.app/](https://stagepass-frontend-beta.vercel.app/)
+
 ---
 
 ## Table of Contents
@@ -328,10 +330,15 @@ npm run build
 
 ## Deployment
 
-Deployment configurations are included and ready for managed hosting:
+StagePass is deployed in production with the frontend hosted on **Vercel**, the backend API hosted on **Render**, and persistence backed by **PostgreSQL**:
+
+- **Live Frontend (Vercel):** [https://stagepass-frontend-beta.vercel.app/](https://stagepass-frontend-beta.vercel.app/)
+- **Backend Health Check (Render):** [https://stagepass-api-54se.onrender.com/api/health](https://stagepass-api-54se.onrender.com/api/health) *(verifies API availability and PostgreSQL connectivity)*
+
+### Hosting & Build Configuration
 - **Backend (Render)**: [render.yaml](render.yaml) (for root Render Blueprint auto-discovery with `rootDir: backend`) and [backend/render.yaml](backend/render.yaml) configure `buildCommand: npm ci --include=dev && ./node_modules/.bin/prisma generate && npm run build`, `startCommand: ./node_modules/.bin/prisma migrate deploy && npm run start:prod`, Node.js `>=22.0.0`, and `healthCheckPath: /api/health`.
 - **Frontend (Vercel)**: [frontend/vercel.json](frontend/vercel.json) configures SPA fallback rewrites (`/(.*) -> /index.html`). Set `VITE_API_BASE_URL` in Vercel project environment variables to the live Render API URL (`https://<your-render-service>.onrender.com/api`) and set `FRONTEND_URL` on Render to your deployed Vercel origin (`https://<your-vercel-app>.vercel.app`; trailing slashes are normalized and comma-separated origins are supported).
-- **Database (Managed PostgreSQL)**: Provision a managed PostgreSQL instance (Render PostgreSQL, Neon, or Supabase) and configure `DATABASE_URL` on Render so `./node_modules/.bin/prisma migrate deploy` applies schema migrations at startup.
+- **Database (PostgreSQL)**: Uses a managed **PostgreSQL** database configured via `DATABASE_URL` on Render so `./node_modules/.bin/prisma migrate deploy` applies schema migrations at startup.
 
 ### Required Environment Variables
 - **Backend** (validated at startup by [backend/src/config/env.validation.ts](backend/src/config/env.validation.ts)): `DATABASE_URL`, `JWT_SECRET` (minimum 16 characters; auto-generated in Render blueprint), `JWT_EXPIRES_IN` (default `1d`), `PORT` (default `3000`), `FRONTEND_URL`, and `NODE_ENV` (`production` in deployed environments).
@@ -346,8 +353,6 @@ In production (`NODE_ENV=production`), [backend/prisma/seed.ts](backend/prisma/s
    ADMIN_NAME="StagePass Admin" ADMIN_EMAIL="admin@yourdomain.com" ADMIN_PASSWORD="YourStrongUniquePassword1!" npm run admin:create
    ```
 3. Clear shell history / temporary variables after provisioning.
-
-Note: Remote live deployment has not been executed because external Render/Vercel/managed PostgreSQL hosting credentials were not supplied; production builds, fresh PostgreSQL migrations, and local startup (`node dist/main` + `vite preview`) were verified locally.
 
 ---
 

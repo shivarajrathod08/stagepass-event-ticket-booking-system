@@ -346,6 +346,7 @@ Note: Remote live deployment has not been executed because external Render/Verce
 
 ### AI Tools Used
 - **Antigravity (Google DeepMind agentic coding assistant)** for requirement breakdown, architecture planning, backend/frontend TDD implementation, debugging, live browser verification, and documentation.
+- **GitHub Copilot**: Used as an additional AI coding assistant during local IDE work to explore implementation approaches, obtain inline code suggestions, improve code readability, and review alternative solutions. I evaluated suggestions before using them and independently verified the resulting code through the project's tests and builds.
 - **Google Stitch MCP** (`create_project`, `create_design_system`, `update_design_system`, `generate_screen_from_text`, `download_file`) for designing the visual system, design tokens, and all five desktop reference screens before writing React components.
 - **Image Generation Subagent** alongside Stitch event photography for local 16:9 event banner assets stored in `frontend/public/images/events/`.
 
@@ -357,7 +358,7 @@ Note: Remote live deployment has not been executed because external Render/Verce
    - Removed global `enableImplicitConversion` from `ValidationPipe` and kept `@Type(() => Number)` only on query DTOs so invalid JSON body types (`1.5`, strings) are strictly rejected.
    - Excluded `prisma/` and set `rootDir: "src"` in `backend/tsconfig.build.json` after discovering `nest build` initially emitted `dist/src/main.js` instead of `dist/main.js`.
    - Fixed frontend Vitest retry/toast assertions and verified all 5 core user/admin journeys in a real headless browser.
-4. **Reflection**: Combining Stitch-first UI design with strict Red-Green-Refactor e2e tests prevented generic dashboard drift and caught real concurrency, validation, and build packaging bugs early.
+4. **Reflection**: AI tools supported development across design, scaffolding, and verification, while I reviewed the suggestions, made the final architectural and implementation decisions, and validated all behavior against tests and production builds. Combining Stitch-first UI design with strict Red-Green-Refactor e2e tests prevented generic dashboard drift and caught real concurrency, validation, and build packaging bugs early.
 
 ---
 
